@@ -3,59 +3,56 @@ import { verifyKey } from "discord-interactions";
 export default {
     async fetch(request, env) {
 
-        // PART 1: Airtable connection test.
-        if (request.method === "GET") {
-
-            if (!env.AIRTABLE_TOKEN || !env.AIRTABLE_BASE_ID) {
-                return Response.json(
-                    { error: "Airtable configuration is missing" },
-                    { status: 500 }
+        // Getting Airtable connection
+        if (request.method === "GET")
+        {
+            //check if token and id for airtable is missing
+            if (!env.AIRTABLE_TOKEN || !env.AIRTABLE_BASE_ID)
+            {
+                return Response.json
+                (
+                    {error: "Airtable configuration is missing"},
+                    {status: 500}
                 );
             }
 
-            try {
-                const airtableUrl = new URL(
-                    `https://api.airtable.com/v0/${env.AIRTABLE_BASE_ID}/Events`
-                );
+            const airtableUrl = new URL(`https://api.airtable.com/v0/${env.AIRTABLE_BASE_ID}/Events`);
 
-                airtableUrl.searchParams.set("maxRecords", "5");
+            airtableUrl.searchParams.set("maxRecords", "5");
 
-                const response = await fetch(airtableUrl, {
-                    headers: {
-                        Authorization: `Bearer ${env.AIRTABLE_TOKEN}`,
-                    },
-                });
+            //fetch airtable data
+            const response = await fetch(airtableUrl,
+            {
+                headers:
+                {
+                    Authorization: `Bearer ${env.AIRTABLE_TOKEN}`,
+                },
+            });
 
-                if (!response.ok) {
-                    console.error("Airtable request failed:", response.status);
-
-                    return Response.json(
-                        { error: "Could not read the Airtable Events table" },
-                        { status: 502 }
-                    );
-                }
-
-                const data = await response.json();
-
-                return Response.json({
-                    message: "Airtable connection successful!",
-                    recordsFound: data.records.length,
-                });
-
-            } catch (error) {
-                console.error("Airtable connection error:", error.message);
-
-                return Response.json(
-                    { error: "An unexpected error occurred" },
-                    { status: 500 }
+            if (!response.ok)
+            {
+                return Response.json
+                (
+                    {error: "Could not read the Airtable Events table"},
+                    {status: 502}
                 );
             }
+
+            const data = await response.json();
+
+            return Response.json
+            ({
+                message: "Airtable connection successful!",
+                recordsFound: data.records.length,
+            });
         }
 
-        // PART 2: Receive Discord interactions.
-        if (request.method === "POST") {
+        // Receive Discord inputs.
+        if (request.method === "POST")
+        {
 
-            if (!env.DISCORD_PUBLIC_KEY) {
+            if (!env.DISCORD_PUBLIC_KEY)
+            {
                 return Response.json(
                     { error: "Discord public key is missing" },
                     { status: 500 }
@@ -69,50 +66,64 @@ export default {
 
             // Verify that Discord sent this request.
             let isValid = false;
-            if (signature && timestamp) {
-                try {
-                    isValid = await verifyKey(
+            if (signature && timestamp)
+            {
+                try
+                {
+                    isValid = await verifyKey
+                    (
                         body,
                         signature,
                         timestamp,
                         env.DISCORD_PUBLIC_KEY
                     );
                 }
-                catch {
+                catch
+                {
                     isValid = false;
                 }
             }
 
-            if (!isValid) {
-                return Response.json(
-                    { error: "Invalid Discord request" },
-                    { status: 401 }
+            if (!isValid)
+            {
+                return Response.json
+                (
+                    {error: "Invalid Discord request"},
+                    {status: 401}
                 );
             }
 
             // Turns request text to JavaScript data.
             const interaction = JSON.parse(body);
 
-            // PONG respones from discord 
-            if (interaction.type === 1) {
-                return Response.json({
+            // PONG response from discord 
+            if (interaction.type === 1)
+            {
+                return Response.json
+                ({
                     type: 1
                 });
             }
 
-            if (interaction.type === 2) {
+            if (interaction.type === 2)
+            {
                 const commandName = interaction.data.name;
                 console.log("Received command:", commandName);   
 
-                if (commandName === "hello") {
+                if (commandName === "hello")
+                {
                     return Response.json({
-                        type: 4, data: { content: "Hello from Cloudflare!" }
+                        type: 4, data: {content: "Hello!"}
                     });
                 }
                 // check for usable commands
-                if (commandName === "help") {
-                    return Response.json({
-                        type: 4, data: {content:
+                if (commandName === "help")
+                {
+                    return Response.json
+                    ({
+                        type: 4, data:
+                        {
+                            content:
                                 "**Guild Event Manager**\n" +
                                 "/hello - check the bot is working\n" +
                                 "/create title - create a new event\n" +
@@ -121,13 +132,15 @@ export default {
                         }
                     });
                 }
-                if (commandName === "create") {
+                if (commandName === "create")
+                {
 
-                    // DMs have no server, so guild_id is missing there
-                    if (!interaction.guild_id) {
+                    // false check when used in dm
+                    if (!interaction.guild_id)
+                    {
                         return Response.json({
                             type: 4,
-                            data: { content: "Use this command inside a server." }
+                            data: {content: "Use this command inside a server."}
                         });
                     }
 
@@ -136,17 +149,21 @@ export default {
                     const userId = interaction.member.user.id;
 
                     // Create a new event in Airtable
-                    try {
+                    try
+                    {
                         const response = await fetch(
                             `https://api.airtable.com/v0/${env.AIRTABLE_BASE_ID}/Events`,
                             {
                                 method: "POST",
-                                headers: {
+                                headers:
+                                {
                                     Authorization: `Bearer ${env.AIRTABLE_TOKEN}`,
                                     "Content-Type": "application/json"
                                 },
-                                body: JSON.stringify({
-                                    fields: {
+                                body: JSON.stringify
+                                ({
+                                    fields:
+                                    {
                                         EventName: title,
                                         DiscordServerId: guildId,
                                         CreatedBy: userId
@@ -155,39 +172,46 @@ export default {
                             }
                         );
 
-                        if (!response.ok) {
+                        if (!response.ok)
+                        {
                             console.error("Airtable create failed:", response.status);
                             return Response.json({
                                 type: 4,
-                                data: { content: "Sorry, the event could not be saved." }
+                                data: {content: "Sorry, the event could not be saved."}
                             });
                         }
 
                         const record = await response.json();
 
-                        return Response.json({
+                        return Response.json
+                        ({
                             type: 4,
-                            data: { content: `Event #${record.fields.EventNumber} created: ${title}` }
+                            data: {content: `Event #${record.fields.EventNumber} created: ${title}`}
                         });
 
-                    } catch (error) {
+                    } catch (error)
+                    {
                         console.error("Create event error:", error.message);
-                        return Response.json({
+                        return Response.json
+                        ({
                             type: 4,
-                            data: { content: "Something went wrong. Please try again." }
+                            data: {content: "Something went wrong. Please try again."}
                         });
                     }
                 }
             }
 
-            return Response.json({
+            return Response.json
+            ({
                 error: "Interaction not supported yet"
             }, { status: 400 });
+
         }
 
-        return Response.json(
-            { error: "Method not allowed" },
-            { status: 405 }
+        return Response.json
+        (
+            {error: "Method not allowed"},
+            {status: 405}
         );
     },
 };

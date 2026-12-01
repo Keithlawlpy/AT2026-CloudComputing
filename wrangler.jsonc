@@ -3,10 +3,12 @@
   "name": "discord-event-manager",
   "main": "src/index.js",
   "compatibility_date": "2026-10-29",
-  "vars": {
+  "vars": 
+  {
     "AIRTABLE_BASE_ID": "appv2AkGS7GwuLJpQ"
   },
-  "observability": {
+  "observability": 
+  {
     "enabled": true,
     "invocation_logs": true,
     "persist": true
