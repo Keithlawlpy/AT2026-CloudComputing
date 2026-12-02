@@ -11,7 +11,7 @@ export default {
             {
                 return Response.json
                 (
-                    {error: "Airtable configuration is missing"},
+                    {error: "Airtable config is missing"},
                     {status: 500}
                 );
             }
@@ -127,6 +127,7 @@ export default {
                                 "**Guild Event Manager**\n" +
                                 "/hello - check the bot is working\n" +
                                 "/create title - create a new event\n" +
+                                "/events - list all events\n" +
                                 "/help - show this list",
                             flags: 64
                         }
@@ -195,9 +196,62 @@ export default {
                         return Response.json
                         ({
                             type: 4,
-                            data: {content: "Something went wrong. Please try again."}
+                            data: {content: "Create event went wrong. Please try again."}
                         });
                     }
+                }
+                if (commandName === "events")
+                {
+                    // false check when used in dm
+                    if (!interaction.guild_id)
+                    {
+                        return Response.json
+                        ({
+                            type: 4,
+                            data: { content: "Use this command inside a server." }
+                        });
+                    }
+
+                    const guildId = interaction.guild_id;
+
+                    const listUrl = new URL(`https://api.airtable.com/v0/${env.AIRTABLE_BASE_ID}/Events`);
+                    listUrl.searchParams.set("filterByFormula", `{DiscordServerId}='${guildId}'`);
+                    listUrl.searchParams.set("sort[0][field]", "EventNumber");
+                    listUrl.searchParams.set("sort[0][direction]", "asc");
+                    listUrl.searchParams.set("maxRecords", "10");
+
+                    try {
+                        const response = await fetch(listUrl,
+                            {
+                                headers:
+                                {
+                                    Authorization: `Bearer ${env.AIRTABLE_TOKEN}`
+                                }
+                            });
+
+                        const data = await response.json();
+
+                        const lines = data.records.map(record => `#${record.fields.EventNumber} ${record.fields.EventName}`);
+
+                        return Response.json
+                            ({
+                                type: 4,
+                                data:
+                                {
+                                    content: "**Events in this server**\n" + lines.join("\n")
+                                }
+                            });
+                    }
+                    catch (error)
+                    {
+                        return Response.json
+                            ({
+                                type: 4,
+                                data: { content: "Event fetch went wrong. Please try again." }
+                            });
+                    }
+
+
                 }
             }
 
